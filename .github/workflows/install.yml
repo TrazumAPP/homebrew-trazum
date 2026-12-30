@@ -1,0 +1,78 @@
+name: Install
+
+# Installs the formula the way a person does, on a Mac and on Linux, and runs
+# what it installed. Weekly as well: Homebrew, Node and npm move without a
+# commit here, and any of them can break an install that worked.
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Put Homebrew on the PATH
+        run: |
+          for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
+            if [ -x "$prefix/bin/brew" ]; then echo "$prefix/bin" >> "$GITHUB_PATH"; break; fi
+          done
+      - name: Tap this commit
+        run: |
+          git checkout -B under-test
+          brew tap davmunrey/trazum "$GITHUB_WORKSPACE"
+          cmp Formula/trazum.rb "$(brew --repository davmunrey/trazum)/Formula/trazum.rb"
+      - name: Install, and run the formula's own test
+        run: |
+          brew install davmunrey/trazum/trazum
+          brew test davmunrey/trazum/trazum
+      - name: The version installed is the one the formula names
+        run: |
+          named="$(sed -n 's|.*/cli-\(.*\)\.tgz"$|\1|p' Formula/trazum.rb)"
+          test -n "$named"
+          "$(brew --prefix)/bin/trazum" --version | grep -F "$named"
+      - name: Bill one call
+        run: |
+          echo '{"ts":"2026-11-02T10:00:00Z","model":"claude-opus-5-5","usage":{"input_tokens":1000000,"output_tokens":0}}' > usage.jsonl
+          "$(brew --prefix)/bin/trazum" bill usage.jsonl --table | tee bill.txt
+          grep -F '$4.00' bill.txt
+      - name: Audit the formula
+        run: brew audit --formula davmunrey/trazum/trazum
+
+  published:
+    # The command the README and the download page give, against what is public.
+    name: The published command on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - run: |
+          for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
+            if [ -x "$prefix/bin/brew" ]; then export PATH="$prefix/bin:$PATH"; break; fi
+          done
+          brew install TrazumAPP/trazum/trazum
+          trazum --version
