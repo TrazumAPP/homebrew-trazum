@@ -4,13 +4,13 @@ The Homebrew tap for [Trazum](https://github.com/TrazumAPP/Trazum), which
 prices AI agent usage from the logs on your machine, offline.
 
 ```
-brew tap Davmunrey/trazum
-brew install trazum
+brew install TrazumAPP/trazum/trazum
 trazum --version
 ```
 
 The formula installs `@trazum/cli` from npm and needs Node, which Homebrew
-installs with it.
+installs with it. `.github/workflows/install.yml` runs that command on a Mac and
+on Linux, on every push here and every Monday.
 
 ## Where the formula comes from
 

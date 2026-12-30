@@ -74,5 +74,5 @@ jobs:
           for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
             if [ -x "$prefix/bin/brew" ]; then export PATH="$prefix/bin:$PATH"; break; fi
           done
-          brew install Davmunrey/trazum/trazum
+          brew install TrazumAPP/trazum/trazum
           trazum --version
